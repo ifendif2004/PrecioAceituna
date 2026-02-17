@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="OlivePrice - Consulta el precio diario del kilo de aceituna con tendencias históricas">
+    <meta name="theme-color" content="#5C6B4F">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🫒</text></svg>">
+    <title>OlivePrice - Precio de Aceituna</title>
+
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Estilos -->
+    <link rel="stylesheet" href="styles/index.css">
+</head>
+
+<body>
+    <header class="header">
+        <div class="header__container">
+            <div class="header__logo">
+                <img src="assets/olive_branch_header.svg" alt="Rama de olivo" class="header__icon">
+                <span class="header__title">OlivePrice</span>
+            </div>
+            <time class="header__date" id="current-date"></time>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Hero Section - Precio Actual -->
+        <section class="hero" aria-labelledby="hero-title">
+            <h1 id="hero-title" class="visually-hidden">Precio medio semanal de la aceituna</h1>
+
+            <article class="price-card">
+                <header class="price-card__header">
+                    <span class="price-card__label">Precio Medio Semanal</span>
+                    <span class="price-card__badge" id="sync-status">
+                        <span class="price-card__badge-dot"></span>
+                        Cargando datos...
+                    </span>
+                </header>
+
+                <div class="price-card__body">
+                    <div class="price-card__price-container">
+                        <span class="price-card__price" id="current-price">--</span>
+                        <span class="price-card__currency">€/kg</span>
+                    </div>
+
+                    <div class="price-card__variation" id="price-variation">
+                        <span class="price-card__variation-icon" id="variation-icon">📈</span>
+                        <span class="price-card__variation-value" id="variation-value">--%</span>
+                        <span class="price-card__variation-label">vs. semana anterior</span>
+                    </div>
+                </div>
+
+                <footer class="price-card__footer">
+                    <button class="price-card__refresh-btn" id="refresh-btn" aria-label="Actualizar precio">
+                        <svg class="price-card__refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path
+                                d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+                        </svg>
+                        Actualizar
+                    </button>
+                </footer>
+            </article>
+        </section>
+
+        <!-- Filters Section - Selección de parámetros -->
+        <section class="filters-section" aria-labelledby="filters-title">
+            <div class="filter-card">
+                <header class="filter-card__header">
+                    <h2 id="filters-title" class="filter-card__title">Filtros de consulta</h2>
+                </header>
+                <div class="filter-card__grid">
+                    <div class="filter-group">
+                        <label for="select-year" class="filter-group__label">Año</label>
+                        <select id="select-year" class="filter-group__select">
+                            <option value="latest">Últimos datos</option>
+                            <option value="2025/2026">2025/2026</option>
+                            <option value="2024/2025">2024/2025</option>
+                            <option value="2023/2024">2023/2024</option>
+                            <option value="2022/2023">2022/2023</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="select-state" class="filter-group__label">Estado</label>
+                        <select id="select-state" class="filter-group__select">
+                            <option value="ALL">Todos (Comparativa)</option>
+                            <option value="ES" selected>España</option>
+                            <option value="IT">Italia</option>
+                            <option value="EL">Grecia</option>
+                            <option value="PT">Portugal</option>
+                            <option value="FR">Francia</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="select-product" class="filter-group__label">Producto</label>
+                        <select id="select-product" class="filter-group__select">
+                            <option value="Extra virgin olive oil (up to 0.8%)">Virgen Extra</option>
+                            <!-- Cargar dinámicamente -->
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="select-market" class="filter-group__label">Mercado</label>
+                        <select id="select-market" class="filter-group__select">
+                            <option value="Average national price">Media Nacional</option>
+                            <!-- Cargar dinámicamente -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Chart Section - Evolución de Precios -->
+        <section class="chart-section" aria-labelledby="chart-title">
+            <header class="chart-section__header">
+                <h2 id="chart-title" class="chart-section__title">Evolución del precio</h2>
+                <div class="chart-section__controls">
+                    <button class="chart-section__btn" data-days="7">1 Sem</button>
+                    <button class="chart-section__btn" data-days="30">1 Mes</button>
+                    <button class="chart-section__btn chart-section__btn--active" data-days="90">3 Meses</button>
+                    <button class="chart-section__btn" data-days="180">6 Meses</button>
+                </div>
+            </header>
+
+            <div class="chart-section__container">
+                <canvas id="price-chart" aria-label="Gráfico de evolución del precio de aceituna"></canvas>
+            </div>
+
+            <div class="chart-section__stats">
+                <div class="stat-card">
+                    <span class="stat-card__label">Mínimo</span>
+                    <span class="stat-card__value" id="min-price">--€</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card__label">Máximo</span>
+                    <span class="stat-card__value" id="max-price">--€</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-card__label">Media</span>
+                    <span class="stat-card__value" id="avg-price">--€</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer__container">
+            <p class="footer__source">
+                Fuente: <a href="https://agridata.ec.europa.eu/" target="_blank" rel="noopener">Comisión Europea
+                    (Agri-food Data)</a>
+                <span id="data-source-badge" style="font-size: 0.8em; opacity: 0.8; margin-left: 8px;"></span>
+            </p>
+            <p class="footer__sync" id="last-sync">
+                Última sincronización: --
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="scripts/app.js"></script>
+</body>
+
+</html>
