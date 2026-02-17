@@ -6,7 +6,7 @@
 // El navegador detectará que este archivo ha cambiado y actualizará la caché.
 // ==========================================================================
 
-const CACHE_NAME = 'oliveprice-v1'; // <--- ¡CAMBIA ESTO PARA ACTUALIZAR! (v2, v3...)
+const CACHE_NAME = 'oliveprice-v1.1'; // <--- ¡CAMBIA ESTO PARA ACTUALIZAR! (v2, v3...)
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -24,7 +24,7 @@ self.addEventListener('install', (event) => {
 
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            console.log('[Service Worker] Caching all: app shell and content');
+            // console.log('[Service Worker] Caching all: app shell and content');
             return cache.addAll(ASSETS_TO_CACHE);
         })
     );
@@ -60,7 +60,7 @@ self.addEventListener('activate', (event) => {
         caches.keys().then((keyList) => {
             return Promise.all(keyList.map((key) => {
                 if (key !== CACHE_NAME) {
-                    console.log('[Service Worker] Removing old cache', key);
+                    // console.log('[Service Worker] Removing old cache', key);
                     return caches.delete(key);
                 }
             }));
