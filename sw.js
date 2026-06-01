@@ -6,7 +6,7 @@
 // El navegador detectará que este archivo ha cambiado y actualizará la caché.
 // ==========================================================================
 
-const CACHE_NAME = 'oliveprice-v1.1'; // <--- ¡CAMBIA ESTO PARA ACTUALIZAR! (v2, v3...)
+const CACHE_NAME = 'oliveprice-v1.2'; // <--- ¡CAMBIA ESTO PARA ACTUALIZAR! (v2, v3...)
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
