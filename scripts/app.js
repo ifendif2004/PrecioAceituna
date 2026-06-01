@@ -154,9 +154,9 @@
 
                 // Validar mercado: filtrar por el mercado seleccionado
                 // En modo comparativa (ALL), forzamos 'Average national price' para consistencia
-                const targetMarket = CONFIG.API.CURRENT.memberState === 'ALL'
-                    ? 'Average national price'
-                    : CONFIG.API.CURRENT.market;
+                const targetMarket = forcedMemberState
+                    ? CONFIG.API.CURRENT.market
+                    : 'Average national price';
                 if (item.market !== targetMarket) return false;
 
                 return true;
@@ -426,6 +426,69 @@
                 const itemDate = new Date(item.date);
                 return itemDate.getFullYear().toString() === year;
             });
+        }
+    };
+
+    // ==========================================================================
+    // Gestión de Tema (Modo Oscuro)
+    // ==========================================================================
+
+    const ThemeManager = {
+        STORAGE_KEY: 'oliveprice_theme',
+        currentTheme: 'light',
+
+        /**
+         * Inicializar tema
+         */
+        init() {
+            const saved = localStorage.getItem(this.STORAGE_KEY);
+            if (saved) {
+                this.currentTheme = saved;
+            } else {
+                // Respetar preferencia del sistema
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                this.currentTheme = prefersDark ? 'dark' : 'light';
+            }
+            this.apply(this.currentTheme);
+            this.setupToggle();
+        },
+
+        /**
+         * Aplicar tema al DOM
+         */
+        apply(theme) {
+            this.currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+            this.updateIcon(theme);
+        },
+
+        /**
+         * Actualizar icono del toggle
+         */
+        updateIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+        },
+
+        /**
+         * Alternar tema
+         */
+        toggle() {
+            const newTheme = this.currentTheme === 'dark' ? 'light' : 'dark';
+            this.apply(newTheme);
+            localStorage.setItem(this.STORAGE_KEY, newTheme);
+        },
+
+        /**
+         * Configurar event listener del botón
+         */
+        setupToggle() {
+            const btn = document.getElementById('theme-toggle');
+            if (btn) {
+                btn.addEventListener('click', () => this.toggle());
+            }
         }
     };
 
@@ -931,6 +994,7 @@
          * Inicializar la aplicación
          */
         async init() {
+            ThemeManager.init();
             UI.init();
             UI.updateCurrentDate();
 

@@ -54,6 +54,30 @@
     --transicion-lenta: 400ms ease;
 }
 
+/* Modo Oscuro */
+[data-theme="dark"] {
+    --color-primario: #8FA376;
+    --color-primario-oscuro: #6B7D5E;
+    --color-primario-claro: #A8BC90;
+    --color-secundario: #6B7D5E;
+    --color-acento: #E0B974;
+    --color-acento-oscuro: #C9A35E;
+    --color-fondo: #1A1F16;
+    --color-fondo-card: #252B20;
+    --color-texto: #E8EDE5;
+    --color-texto-secundario: #A0AD97;
+    --color-borde: #3A4235;
+
+    --color-exito: #6BC770;
+    --color-error: #F28B8B;
+    --color-warning: #FFCB7A;
+
+    --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --sombra-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --sombra-card: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
 /* --------------------------------------------------------------------------
    Reset y Base
    -------------------------------------------------------------------------- */
@@ -139,6 +163,45 @@ body {
     font-weight: 500;
     text-align: right;
     line-height: 1.1;
+}
+
+.header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-sm);
+}
+
+/* Theme Toggle */
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    border-radius: var(--radio-md);
+    cursor: pointer;
+    transition: background var(--transicion-rapida), transform var(--transicion-rapida);
+}
+
+.theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: scale(1.05);
+}
+
+.theme-toggle:active {
+    transform: scale(0.95);
+}
+
+.theme-toggle:focus {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+}
+
+.theme-toggle__icon {
+    font-size: 1rem;
+    line-height: 1;
 }
 
 /* --------------------------------------------------------------------------
@@ -461,12 +524,7 @@ body {
     color: var(--color-texto);
 }
 
-.chart-section__controls {
-    display: flex;
-    gap: var(--espaciado-xs);
-    flex-wrap: wrap;
-    justify-content: flex-start;
-}
+
 
 .chart-section__btn {
     flex: 1 1 auto;
@@ -479,6 +537,7 @@ body {
     display: flex;
     gap: var(--espaciado-sm);
     flex-wrap: wrap;
+    margin-bottom: var(--espaciado-md);
 }
 
 .chart-section__btn {
