@@ -1,5 +1,5 @@
 // ==========================================================================
-// Service Worker para PWA (OlivePrice)
+// Service Worker para PWA (OlivePrice) 
 // ==========================================================================
 // IMPORTANTE: Para obligar a los dispositivos a descargar los nuevos cambios,
 // debes cambiar el valor de 'CACHE_NAME'. Por ejemplo: 'oliveprice-v1' -> 'oliveprice-v2'.
