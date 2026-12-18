@@ -4,8 +4,6 @@
         UPDATE_INTERVAL_HOURS: 24,
         DEFAULT_DAYS: 90, // Defecto: 3 meses para ver tendencia
         API: {
-            BASE_URL: 'https://ec.europa.eu/agrifood/api/oliveOil/prices',
-            METADATA_URL: 'https://ec.europa.eu/agrifood/api/oliveOil',
             CURRENT: {
                 memberState: 'ES',
                 product: 'Extra virgin olive oil (up to 0.8%)',
@@ -20,12 +18,7 @@
             'PT': '#E57373', // Rojo suave
             'FR': '#9B59B6', // Púrpura
             'MEDIA': '#2C3E2D' // Oscuro para la media
-        },
-        // Proxies CORS para evitar bloqueo del navegador
-        CORS_PROXIES: [
-            'https://corsproxy.io/?',
-            'https://api.allorigins.win/raw?url='
-        ]
+        }
     };
 
     // Se ha eliminado el MOCK_DATA para asegurar que todos los datos sean reales.
@@ -37,8 +30,40 @@
     // ==========================================================================
 
     const APIService = {
+        snapshotPromise: null,
+
+        clearSnapshot() {
+            this.snapshotPromise = null;
+        },
+
+        async loadSnapshot() {
+            if (!this.snapshotPromise) {
+                this.snapshotPromise = fetch('data/olive-oil.json', { cache: 'no-cache' })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`No se pudo cargar el archivo de datos (HTTP ${response.status}).`);
+                        }
+                        return response.json();
+                    })
+                    .then(snapshot => {
+                        if (!Array.isArray(snapshot.prices) ||
+                            !Array.isArray(snapshot.products) ||
+                            !Array.isArray(snapshot.markets)) {
+                            throw new Error('El archivo de datos tiene un formato no válido.');
+                        }
+                        return snapshot;
+                    })
+                    .catch(error => {
+                        this.snapshotPromise = null;
+                        throw error;
+                    });
+            }
+
+            return this.snapshotPromise;
+        },
+
         /**
-         * Obtener precios de la API de la UE
+         * Obtener precios del snapshot estático publicado por GitHub Pages
          */
         async fetchPrices(filters = {}) {
             const { memberState, product, market } = filters;
@@ -69,7 +94,7 @@
 
                     // Solo hacer peticiones para países sin caché válida
                     if (countriesNeedingFetch.length > 0) {
-                        // console.log(`Fetching ${countriesNeedingFetch.length} countries from API...`);
+                        // Filtrar los países que no tienen una entrada local válida.
                         const promises = countriesNeedingFetch.map(f => this.fetchSingleCountry(f));
                         const freshData = await Promise.all(promises);
 
@@ -107,35 +132,11 @@
         },
 
         /**
-         * Petición individual a la API (Lógica original extraída)
+         * Filtrar el snapshot descargado para los filtros seleccionados
          */
         async fetchSingleCountry(filters) {
-            const { memberState, product, market } = filters;
-            const params = new URLSearchParams();
-
-            params.append('memberStateCodes', memberState);
-            params.append('products', product);
-            params.append('markets', market);
-
-            const apiUrl = `${CONFIG.API.BASE_URL}?${params.toString()}`;
-
-            for (const proxy of CONFIG.CORS_PROXIES) {
-                try {
-                    // console.log(`Fetching ${memberState}...`); // Reducir ruido
-                    const proxyUrl = `${proxy}${encodeURIComponent(apiUrl)}`;
-                    const response = await fetch(proxyUrl);
-
-                    if (!response.ok) throw new Error(`Status ${response.status}`);
-
-                    const data = await response.json();
-                    if (!Array.isArray(data) || data.length === 0) return [];
-
-                    return this.processData(data, memberState); // Pasamos memberState para asegurar contexto
-                } catch (error) {
-                    // console.warn(`Error fetching ${memberState}:`, error.message);
-                }
-            }
-            return []; // Retornar vacío si fallan todos los proxies para este país
+            const snapshot = await this.loadSnapshot();
+            return this.processData(snapshot.prices, filters);
         },
 
         /**
@@ -143,21 +144,18 @@
          * Transforma precios de €/100kg a €/kg
          * Filtra solo aceite virgen extra con precio medio nacional
          */
-        processData(rawData, forcedMemberState = null) {
-            // En modo "ALL" (comparativa), forcedMemberState viene null porque rawData trae varios países.
-            // En modo individual, forcedMemberState asegura que filtramos bien si la API devuelve basura.
+        processData(rawData, filters = {}) {
+            const targetProduct = filters.product || CONFIG.API.CURRENT.product;
+            const targetMarket = filters.memberState === 'ALL'
+                ? 'Average national price'
+                : (filters.market || CONFIG.API.CURRENT.market);
 
             // Filtrar y normalizar
             const dataToProcess = rawData.filter(item => {
-                // Validar producto
-                if (item.product !== CONFIG.API.CURRENT.product) return false;
-
-                // Validar mercado: filtrar por el mercado seleccionado
-                // En modo comparativa (ALL), forzamos 'Average national price' para consistencia
-                const targetMarket = forcedMemberState
-                    ? CONFIG.API.CURRENT.market
-                    : 'Average national price';
+                if (item.product !== targetProduct) return false;
                 if (item.market !== targetMarket) return false;
+                if (filters.memberState && filters.memberState !== 'ALL' &&
+                    item.memberStateCode !== filters.memberState) return false;
 
                 return true;
             });
@@ -199,41 +197,15 @@
                 }
             }
 
-            // Si estamos forzando un país (single request), filtramos por si acaso
-            if (forcedMemberState) {
-                return uniqueByDateAndCountry.filter(i => i.memberState === forcedMemberState);
-            }
-
             return uniqueByDateAndCountry;
-        },
-
-        /**
-         * Obtener listas de metadatos (Productos, Mercados)
-         */
-        async fetchMetadata(type) {
-            const url = `${CONFIG.API.METADATA_URL}/${type}`;
-
-            for (const proxy of CONFIG.CORS_PROXIES) {
-                try {
-                    const proxyUrl = `${proxy}${encodeURIComponent(url)}`;
-                    const response = await fetch(proxyUrl);
-                    if (response.ok) return await response.json();
-                } catch (e) {
-                    console.warn(`Error fetching metadata ${type} with proxy ${proxy}:`, e.message);
-                }
-            }
-            return null;
         }
     };
 
     const DataManager = {
         /**
-         * Obtener datos del localStorage
-         */
-        /**
          * Generar clave de cache basada en filtros
-         * NOTA: No incluimos 'year' porque la API devuelve todo el historial disponible
-         * independientemente del año solicitado. El filtrado por año se realiza en el frontend.
+         * No incluimos 'year' porque el snapshot contiene varias campañas y el filtrado
+         * por año se realiza en el frontend.
          */
         getCacheKey(filters) {
             // Asegurar que el filtro tenga todos los campos relevantes
@@ -314,7 +286,7 @@
          * Sincronizar datos (simula llamada a API)
          */
         /**
-         * Sincronizar datos (Intenta API -> Fallback Mock)
+         * Sincronizar la selección desde el snapshot estático
          */
         async syncData(customFilters = null) {
             try {
@@ -335,11 +307,9 @@
                     filters.endDate = endDate;
                 }
 
-                // console.log('Fetching fresh data from EU API with filters:', filters);
                 const history = await APIService.fetchPrices(filters);
 
                 if (history && history.length > 0) {
-                    // Éxito con la API
                     const currentPrice = history[history.length - 1].price;
 
                     const data = {
@@ -357,20 +327,19 @@
                 }
 
             } catch (error) {
-                console.error('API Error:', error.message);
-                throw error; // No hay fallback a MOCK, lanzamos el error para que la UI lo maneje
+                console.error('Data error:', error.message);
+                throw error;
             }
         },
 
         /**
          * Obtener datos (de cache o sincronizar si es necesario)
          */
-        async getOrSync(filters = null, forceAPI = false) {
+        async getOrSync(filters = null, forceRefresh = false) {
             const targetFilters = filters || CONFIG.API.CURRENT;
 
-            // Si forceAPI es true, saltear caché e ir directo a la API
-            if (forceAPI) {
-                // console.log('Force refresh: Fetching from API...');
+            if (forceRefresh) {
+                APIService.clearSnapshot();
                 return await this.syncData(targetFilters);
             }
 
@@ -661,6 +630,7 @@
         async updateFilterOptions() {
             const selectedState = CONFIG.API.CURRENT.memberState;
             const isComparative = selectedState === 'ALL';
+            const snapshot = await APIService.loadSnapshot();
 
             // Bloquear mercado en modo comparativa (siempre usamos media nacional)
             this.elements.selectMarket.disabled = isComparative;
@@ -671,7 +641,7 @@
 
             // Cargar productos si no están en cache
             if (!this.cache.products) {
-                this.cache.products = await APIService.fetchMetadata('products');
+                this.cache.products = snapshot.products;
             }
 
             if (this.cache.products) {
@@ -684,13 +654,19 @@
 
             // Cargar mercados si no están en cache
             if (!this.cache.markets) {
-                this.cache.markets = await APIService.fetchMetadata('markets');
+                this.cache.markets = snapshot.markets;
             }
 
             if (this.cache.markets) {
+                const availableMarkets = new Set(snapshot.prices
+                    .filter(item =>
+                        item.memberStateCode === selectedState &&
+                        item.product === CONFIG.API.CURRENT.product
+                    )
+                    .map(item => item.market));
                 const filteredMarkets = this.cache.markets.filter(m => {
                     if (m === 'Average national price') return true;
-                    return m.includes(`(${selectedState}`);
+                    return m.includes(`(${selectedState}`) && availableMarkets.has(m);
                 });
 
                 this.elements.selectMarket.innerHTML = filteredMarkets.map(m =>
@@ -1151,16 +1127,14 @@
 
         /**
          * Forzar sincronización
-         * @param {boolean} forceAPI - Si true, ignora caché y va directo a API (botón refresh manual)
-         *                             Si false, usa caché si existe (cambio de filtro)
+         * @param {boolean} forceSnapshot - Si true, vuelve a cargar el snapshot publicado
+         *                                  Si false, usa caché si existe (cambio de filtro)
          */
-        async forceRefresh(forceAPI = false) {
+        async forceRefresh(forceSnapshot = false) {
             UI.setLoading(true);
 
             try {
-                // forceAPI = true: Botón manual de refresh → siempre ir a la API
-                // forceAPI = false: Cambio de filtro → usar caché si existe
-                this.data = await DataManager.getOrSync(CONFIG.API.CURRENT, forceAPI);
+                this.data = await DataManager.getOrSync(CONFIG.API.CURRENT, forceSnapshot);
                 this.renderData();
             } catch (error) {
                 console.error('Error refreshing data:', error);
@@ -1218,8 +1192,8 @@
                 const map = { 'year': 'year', 'state': 'memberState', 'product': 'product', 'market': 'market' };
                 CONFIG.API.CURRENT[map[param]] = value;
 
-                // Si cambió el estado, refrescar la lista de mercados primero
-                if (param === 'state') {
+                // Refrescar los mercados disponibles para el estado y producto seleccionados
+                if (param === 'state' || param === 'product') {
                     // UX: Si se selecciona TODOS, forzar Mercado a 'Average national price'
                     if (value === 'ALL') {
                         CONFIG.API.CURRENT.market = 'Average national price';

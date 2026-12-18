@@ -18,6 +18,7 @@ OlivePrice es una aplicación web progresiva (PWA) diseñada para consultar el p
 - **Chart.js:** Visualización de datos potente y ligera.
 - **Service Workers:** Estrategias de caché para funcionamiento offline.
 - **EU Agri-food Data API:** Fuente oficial de datos de la Comisión Europea.
+- **GitHub Actions:** Actualiza diariamente el snapshot de datos publicado por GitHub Pages.
 
 ## Instalación Local
 
@@ -25,11 +26,15 @@ OlivePrice es una aplicación web progresiva (PWA) diseñada para consultar el p
    ```bash
    git clone https://github.com/tu-usuario/PrecioAceituna.git
    ```
-2. Abre `index.html` en tu navegador o usa un servidor local (como Live Server en VS Code).
+2. Usa un servidor local (como Live Server en VS Code); abrir `index.html` directamente no permite cargar el snapshot JSON.
 
-## Fuente de Datos
+## Fuente y actualización de datos
 
-Los datos son obtenidos de la [Comisión Europea (Agri-food Data Portal)](https://agridata.ec.europa.eu/). Debido a restricciones de CORS en la API original, la aplicación utiliza proxies para facilitar el acceso desde el navegador.
+Los datos proceden de la [Comisión Europea (Agri-food Data Portal)](https://agridata.ec.europa.eu/). Como GitHub Pages es alojamiento estático y la API no habilita CORS para el navegador, la web lee `data/olive-oil.json`, un snapshot servido desde el mismo origen.
+
+La GitHub Action **Update olive oil data** obtiene diariamente los precios de España, Italia, Grecia, Portugal y Francia, junto con los productos y mercados disponibles, y publica el sitio actualizado. También se puede iniciar manualmente desde la pestaña **Actions** de GitHub.
+
+Para habilitar el despliegue, configura una vez **Settings → Pages → Build and deployment → Source → GitHub Actions**. La aplicación conserva el historial desde la campaña 2022/2023, que cubre los años disponibles en sus filtros.
 
 ---
 Proyecto desarrollado como herramienta de consulta para el sector olivarero.
